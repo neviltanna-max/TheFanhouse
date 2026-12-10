@@ -362,6 +362,7 @@ dialog{height:auto;max-height:92vh}
         <div class="fld"><label for="f-online">Where can we find you online? <span class="req" aria-hidden="true">*</span></label><p class="help">Share your Instagram, LinkedIn or any other social media profiles you’d like us to check out.</p><input id="f-online" name="online" type="text" required></div>
         <div class="fld"><label for="f-extra">Anything else you’d like us to know? <span class="hint">(optional)</span></label><input id="f-extra" name="extra" type="text"></div>
         <div class="fld"><label for="f-affect">Is there anything we should know that might affect your participation in the Cookup? <span class="hint">(optional)</span></label><input id="f-affect" name="affect" type="text"></div>
+        <div class="fld"><label for="f-ref">Reference code <span class="hint">(optional)</span></label><p class="help">Got a code from a partner or community? Enter it here.</p><input id="f-ref" name="reference" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" style="text-transform:uppercase"></div>
       </div>
 
       <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -381,11 +382,12 @@ dialog{height:auto;max-height:92vh}
 
 <style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style>
 <script>
+/* REFERENCE CODE: paste the entry ID of the new "Reference code" Google Form question into entries.reference below. Until then the code is saved inside the "Anything else" answer as "Reference code: XXXX". */
 /* ---- FORM CONNECTION: fill in the entry IDs from your Google Form (numbers only, e.g. "1234567890") ---- */
 var CONFIG={
   action:"https://docs.google.com/forms/d/e/1FAIpQLSe_4rl1xvLtBZgH6EguAJQvwEUdtLBGWXaa9SH6HYZLfgx_bA/formResponse",
   pageHistory:"0,1,2",
-  entries:{name:"85726416",email:"468068700",phone:"754494267",gender:"1427334055",dob:"1151410277",city:"1647191325",option:"500883110",cooking:"997109856",bring:"2037076772",online:"1934483256",extra:"69364366",affect:"358664758"}
+  entries:{name:"85726416",email:"468068700",phone:"754494267",gender:"1427334055",dob:"1151410277",city:"1647191325",option:"500883110",cooking:"997109856",bring:"2037076772",online:"1934483256",extra:"69364366",affect:"358664758",reference:""}
 };
 (function(){
   var dlg=document.getElementById('formDlg'),form=document.getElementById('applyForm'),
@@ -429,6 +431,7 @@ var CONFIG={
     return true;
   }
   back.addEventListener('click',function(){if(cur>0){show(cur-1);}});
+  try{var q=new URLSearchParams(location.search),rc=q.get('ref')||q.get('reference');if(rc){form.elements.reference.value=rc.replace(/\s+/g,'').toUpperCase().slice(0,40);}}catch(x){}
 
   form.querySelectorAll('input[name=gender]').forEach(function(r){
     r.addEventListener('change',function(){
@@ -438,7 +441,7 @@ var CONFIG={
   });
 
   function connected(){
-    return Object.keys(CONFIG.entries).every(function(k){return CONFIG.entries[k];});
+    return Object.keys(CONFIG.entries).every(function(k){return k==='reference'||CONFIG.entries[k];});
   }
   function go(){
     if(!stepValid()){return;}
@@ -450,6 +453,7 @@ var CONFIG={
       return;
     }
     var E=CONFIG.entries,F=form.elements,d=new FormData(),g=F.gender.value,dob=F.dob.value.split('-');
+    var ref=(F.reference.value||'').replace(/\s+/g,'').toUpperCase();
     function add(k,v){d.append('entry.'+E[k],v);}
     add('name',F.name.value.trim());add('email',F.email.value.trim());add('phone',F.phone.value.trim());
     add('gender',g);
@@ -460,7 +464,10 @@ var CONFIG={
     add('city',F.city.value.trim());
     add('option',F.option.value);
     add('cooking',F.cooking.value.trim());add('bring',F.bring.value.trim());add('online',F.online.value.trim());
-    add('extra',F.extra.value.trim());add('affect',F.affect.value.trim());
+    var ex=F.extra.value.trim();
+    if(E.reference){add('reference',ref);add('extra',ex);}
+    else{add('extra',(ref?'Reference code: '+ref+(ex?' | ':''):'')+ex);}
+    add('affect',F.affect.value.trim());
     d.append('pageHistory',CONFIG.pageHistory);
     btn.disabled=true;btn.textContent='Sending…';
     fetch(CONFIG.action,{method:'POST',mode:'no-cors',body:d}).then(function(){
